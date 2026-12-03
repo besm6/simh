@@ -169,7 +169,7 @@ MTAB cpu_mod[] = {
                                 "Closes graphical panel" },
     { MTAB_XTD|MTAB_VDV|MTAB_VALR,
         0, "AUTOTIME", "AUTOTIME", &cpu_set_autotime, &cpu_show_autotime, NULL,
-                                "{ON, OFF} Controls automatic date/time setting at boot-up" },
+                                "{ON, OFF} Auto date/time: Dispak panel setup, or OS Dubna TODAY/ASTIME at idle" },
     { MTAB_XTD|MTAB_VDV|MTAB_VALO,
         0, "PULT",  "PULT",     &cpu_set_pult,      &cpu_show_pult,     NULL,
                                 "Selects a hardwired program or switch reg." },
@@ -973,12 +973,72 @@ static uint32 readmap[32768], writemap[32768];
     }
 }
 
+/*
+ * TODO(Dubna autotime): finish `set cpu autotime` for OS Dubna.
+ *
+ * Dispak path (check_initial_setup): panel СМЕ/ВРЕ + YEAR cell, on the
+ * Dispak ЖДУ loop.  Dubna path (below): hooked from dubna_idle_loop when
+ * autotime is on.  Draft writes the same cells as operator orders:
+ *
+ *   ДДММГГD → FOR*DAT → TODAY   (TTANAL; year must be 89)
+ *   ЧЧ.ММT  → INTIM   → ASTIME  (*542, seconds since midnight as BESM float)
+ *   PUTTIMER (ext 175/176) is a no-op while MASTIME (*543) is 0 in data/base.
+ *
+ * Empirically for deck-b1 / data/base DD: TODAY lives at 05143 (LC, not a
+ * fixed B-block — may move if DD is relinked).  Packing after ASN+5 looks
+ * like octal digit pairs, year field 01 for 89: 04/04/89 → 40401₈,
+ * 15/06/89 → 150601₈.
+ *
+ * Open problems (2026-11):
+ * 1. COR*DAT runs on every later TTANAL entry and appears to destroy a
+ *    FOR*DAT-style TODAY (next order leaves 05143 = 0).  Bare D after a
+ *    successful 040489D therefore tends to show 00/00/00.  COR*DAT's
+ *    commented bit layout (day B43–38, …) does not match the compact
+ *    40401₈ form; TODAY+1 (05144) stays 0200… and is not a usable save.
+ * 2. Writing wall-clock ASTIME via ieee_to_besm6 works (D can print Т=
+ *    hh.mm.ss from it), but any console order after that still hits (1).
+ * 3. Injecting real console lines (ddmmyyD / hh.mmT) into tty25 may be
+ *    more correct than poking memory; or find where the date is meant to
+ *    persist (DATA 76003, DDDATE *770 is the DD build banner, not the
+ *    operator date).
+ * 4. Gate: only set once when unset; keep vt_is_idle so boot banners win.
+ *
+ * Until this works, os-dubna scripts keep typing 040489D and T / A1P.
+ */
+static t_value dubna_pack_today (int day, int month)
+{
+    return (t_value) (day / 10) * 0100000 +
+           (t_value) (day % 10) * 010000 +
+           (t_value) (month / 10) * 01000 +
+           (t_value) (month % 10) * 0100 +
+           1;                                   /* year code for 89 */
+}
+
+static void check_dubna_setup (void)
+{
+    const int TODAY = 05143;                    /* TODO: link-stable addr */
+    const int ASTIME = 0542;
+    time_t t;
+    struct tm *d;
+    double sec;
+
+    if (! vt_is_idle ())
+        return;                                 /* still printing boot text */
+
+    sim_get_time (&t);
+    d = localtime (&t);
+    /* Draft: same cells as ДДММГГD / ЧЧ.ММT — see TODO above. */
+    memory[TODAY] = SET_PARITY (dubna_pack_today (d->tm_mday, d->tm_mon + 1),
+                                PARITY_NUMBER);
+    sec = d->tm_hour * 3600.0 + d->tm_min * 60.0 + d->tm_sec;
+    memory[ASTIME] = SET_PARITY (ieee_to_besm6 (sec), PARITY_NUMBER);
+}
+
 void check_initial_setup ()
 {
     const int MGRP_COPY = 01455;    /* OS version specific? */
     const int TAKEN = 0442;         /* fixed? */
     const int YEAR = 0221;          /* fixed */
-    static int time_cnt;
 
     /* 47 р. яч. ЗАНЯТА - разр. приказы вообще */
     const t_value SETUP_REQS_ENABLED = 1LL << 46;
@@ -1034,7 +1094,7 @@ void check_initial_setup ()
             (d->tm_hour % 10) << 8 |
             (d->tm_min / 10) << 4 |
             (d->tm_min % 10);
-        // besm6_debug("Setting time %d", ++time_cnt);
+        // besm6_debug("Setting time");
         GRP |= GRP_PANEL_REQ;
     }
 }
@@ -1057,7 +1117,8 @@ t_stat cpu_set_autotime (UNIT *u, int32 val, CONST char *cptr, void *desc)
 
 t_stat cpu_show_autotime (FILE *st, UNIT *up, int32 v, CONST void *dp)
 {
-    fprintf(st, "Automatic setup is %s", autotime ? "enabled" : "disabled");
+    fprintf(st, "Automatic date/time is %s (Dispak panel / Dubna TODAY+ASTIME)",
+            autotime ? "enabled" : "disabled");
     return SCPE_OK;
 }
 
@@ -1744,8 +1805,11 @@ void cpu_one_inst ()
         } else
             /* fall thru, i.e. branch */;
         if (Aex == 05176) besm6_log("_u1a phyzobm");
-        if (sim_idle_enab && dubna_idle_loop (Aex)) /* ЖДУ loop of Dubna */
+        if (sim_idle_enab && dubna_idle_loop (Aex)) { /* ЖДУ loop of Dubna */
+            if (autotime)
+                check_dubna_setup ();
             sim_idle (0, TRUE);
+        }
         PC = Aex;
         RUU &= ~RUU_RIGHT_INSTR;
         delay += 3;

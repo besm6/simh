@@ -468,6 +468,7 @@ t_stat besm6_show_panel (FILE *st, UNIT *up, int32 v, CONST void *dp);
  * Арифметика.
  */
 double besm6_to_ieee (t_value word);
+t_value ieee_to_besm6 (double d);
 void besm6_add (t_value val, int negate_acc, int negate_val);
 void besm6_divide (t_value val);
 void besm6_multiply (t_value val);
