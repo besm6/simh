@@ -207,6 +207,9 @@ REG mg_reg[] = {
 t_stat mg_reset (DEVICE *dptr);
 t_stat mg_attach (UNIT *uptr, CONST char *cptr);
 t_stat mg_detach (UNIT *uptr);
+static t_stat mg_set_online (UNIT *u, int32 val, CONST char *cptr, void *desc);
+static t_stat mg_show_online (FILE *st, UNIT *u, int32 val, CONST void *desc);
+static t_stat mg_set_capkb (UNIT *u, int32 val, CONST char *cptr, void *desc);
 static t_stat mg_set_es (UNIT *u, int32 val, CONST char *cptr, void *desc);
 static t_stat mg_show_es (FILE *st, UNIT *u, int32 val, CONST void *desc);
 
@@ -217,6 +220,18 @@ MTAB mg_mod[] = {
       "MG4 only: native BESM-6 tape controller" },
     { MTAB_XTD|MTAB_VDV, 0, "TYPE", NULL, NULL, &mg_show_es, NULL,
       "Display the controller type" },
+    { MTAB_XTD|MTAB_VUN|MTAB_VALR, 0, "CAPACITY", "CAPACITY",
+      &sim_tape_set_capac, &sim_tape_show_capac, NULL,
+      "Set/Display tape capacity in MB (0 = unlimited); before attach" },
+    { MTAB_XTD|MTAB_VUN|MTAB_VALR, 0, NULL, "CAPKB",
+      &mg_set_capkb, NULL, NULL,
+      "Set tape capacity in KB (0 = unlimited); before attach" },
+    { MTAB_XTD|MTAB_VUN, 0, "ONLINE", "ONLINE",
+      &mg_set_online, &mg_show_online, NULL,
+      "Bring the unit online (clear MG_OFFLINE)" },
+    { MTAB_XTD|MTAB_VUN, 1, NULL, "OFFLINE",
+      &mg_set_online, NULL, NULL,
+      "Take the unit offline (set MG_OFFLINE); for ЗРА before enable" },
     { 0 }
 };
 
@@ -334,6 +349,55 @@ static t_stat mg_set_es (UNIT *u, int32 val, CONST char *cptr, void *desc)
 static t_stat mg_show_es (FILE *st, UNIT *u, int32 val, CONST void *desc)
 {
     fprintf (st, unit_to_ctlr (u)->es ? "ES-5017" : "native");
+    return SCPE_OK;
+}
+
+/*
+ * set mgNn online / offline — for operator ЗРА (drive must look disabled
+ * until assignment) and the subsequent enable that wakes РАЗМЕС.
+ */
+static t_stat mg_set_online (UNIT *u, int32 val, CONST char *cptr, void *desc)
+{
+    KMT *c = unit_to_ctlr (u);
+    int num = (u - mg_unit) & 7;
+
+    if (cptr)
+        return SCPE_ARG;
+    if (! (u->flags & UNIT_ATT))
+        return SCPE_UNATT;
+    if (val)
+        c->status |= MG_OFFLINE << num;
+    else
+        c->status &= ~(MG_OFFLINE << num);
+    return SCPE_OK;
+}
+
+static t_stat mg_show_online (FILE *st, UNIT *u, int32 val, CONST void *desc)
+{
+    KMT *c = unit_to_ctlr (u);
+    int num = (u - mg_unit) & 7;
+
+    fputs ((c->status & (MG_OFFLINE << num)) ? "offline" : "online", st);
+    return SCPE_OK;
+}
+
+/*
+ * set mgNn capkb=N — capacity in kilobytes (finer than CAPACITY's MB).
+ * Must be set before attach; 0 = unlimited.
+ */
+static t_stat mg_set_capkb (UNIT *u, int32 val, CONST char *cptr, void *desc)
+{
+    t_addr cap;
+    t_stat r;
+
+    if ((cptr == NULL) || (*cptr == 0))
+        return SCPE_ARG;
+    if (u->flags & UNIT_ATT)
+        return SCPE_ALATT;
+    cap = (t_addr) get_uint (cptr, 10, sim_taddr_64 ? 2000000000 : 2000000, &r);
+    if (r != SCPE_OK)
+        return SCPE_ARG;
+    u->capac = cap * ((t_addr) 1000);
     return SCPE_OK;
 }
 
@@ -896,6 +960,9 @@ int es_status ()
     int st = 0;
 
     if (! c->es || (mg_dev[ES_CTLR].flags & DEV_DIS) || ! (u->flags & UNIT_ATT))
+        return 0;
+    /* Offline unit is not ready — ОС treats it as disabled for ЗРА/НОМБОБ. */
+    if (c->status & (MG_OFFLINE << num))
         return 0;
     st |= ES_ST_READY;
     if (! (u->flags & UNIT_RO))
