@@ -434,6 +434,8 @@ void mmu_store (int addr, t_value val)
         BRZ[faked] = SET_PARITY (val, RUU ^ PARITY_INSN);
         BAZ[faked] = addr;
         mmu_flush (faked);
+        /* Слово уже в МОЗУ: иначе mmu_sync() запишет его еще раз, устаревшим */
+        BAZ[faked] = 0;
         return;
     }
 
