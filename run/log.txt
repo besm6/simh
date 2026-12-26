@@ -1,0 +1,187 @@
+Logging to file "/home/leob/git/besm6/simh/run/log.txt"
+Logging to file "/home/leob/git/besm6/simh/run/log.txt" at Fri Nov 20 19:53:17 2026
+./dispak.ini-2> set console debug=log
+%SIM-INFO: Debug output to "/home/leob/git/besm6/simh/run/log.txt"
+Debug output to "/home/leob/git/besm6/simh/run/log.txt" at Fri Nov 20 19:53:17 2026
+БЭСМ-6 simulator V4.0-0 Current        simh git commit id: fcdb1974+uncommitted-changes
+./dispak.ini-13> attach -n drum0 drum1x.bin
+%SIM-INFO: DRUM0: creating new file: drum1x.bin
+./dispak.ini-14> attach -n drum1 drum2x.bin
+%SIM-INFO: DRUM1: creating new file: drum2x.bin
+./dispak.ini-19> attach -n md06 2052.bin
+%SIM-INFO: MD06: creating new file: 2052.bin
+%SIM-INFO: MD06: formatting disk volume 2052
+./dispak.ini-25> attach -e md05 krab2063.bin
+%SIM-ERROR: MD05: Can't open 'krab2063.bin': No such file or directory
+./dispak.ini-27> attach -e md00 /usr/local/share/besm6/2048
+%SIM-INFO: MD00: unit is read only
+./dispak.ini-28> attach -r -e md01 /usr/local/share/besm6/2148
+%SIM-INFO: MD01: unit is read only
+./dispak.ini-35> attach -n prn0 output.txt
+%SIM-INFO: PRN0: creating new file: output.txt
+./dispak.ini-40> attach tty1 4199
+%SIM-INFO: Listening on port 4199
+*** console on T001
+###
+### Zeroing out the first page of RAM (as would be entered from
+### switch registers after powering up the machine,
+### likely about once a year or less).
+###
+write cache [7] = '                                                '
+write cache [6] = '                                                '
+write cache [5] = '                                                '
+write cache [4] = '                                                '
+write cache [3] = '                                                '
+write cache [2] = '                                                '
+write cache [1] = '                                                '
+write cache [0] = '                                                '
+
+Останов, "СчАС": 00004 (-> зп, зп)
+###
+### Done; data cache registers are displayed above. An error message
+### would be usually displayed there after a STOP instruction.
+### Naturally, at the moment they all contain zeros. Booting the OS now...
+###
+Resetting all devices...  This may not have been your intention.
+The GO and CONTINUE commands do not reset devices.
+physobm @17753, zone = 0426, WORD = 10013330573105176
+physobm @61146, zone = 0407, WORD = 10220000073105176
+physobm @23423, zone = 0701, WORD = 13400134673105176
+physobm @70207, zone = 0471, WORD = 13044001603005176
+physobm @60014, zone = 0545, WORD = 14244600073105176
+physobm @60022, zone = 0546, WORD = 10220000073105176
+physobm @60135, zone = 0547, WORD = 10110153773105176
+physobm @60240, zone = 0550, WORD = 10110154073105176
+physobm @60363, zone = 0550, WORD = 10012014173105176
+physobm @60364, zone = 0751, WORD = 10110154173105176
+physobm @60415, zone = 0545, WORD = 10220000073105176
+physobm @60527, zone = 0030, WORD = 13013100773105176
+physobm @60541, zone = 0067, WORD = 10220000073105176
+physobm @17753, zone = 0427, WORD = 10013330573105176
+physobm @17753, zone = 0422, WORD = 10013330573105176
+  2048 - 00
+  2248 - 42
+ 13.10.99   09.49.13
+ 1HMБ-01234567     2HMБ-34567      
+  PEC:  1710
+ ECTЬ
+physobm @33551, zone = 0676, WORD = 10220000073105176
+physobm @17753, zone = 0410, WORD = 10013330573105176
+physobm @17753, zone = 0416, WORD = 10013330573105176
+physobm @36122, zone = 0550, WORD = 13410004273105176
+physobm @36177, zone = 0550, WORD = 13410162173105176
+physobm @43676, zone = 1735, WORD = 13410024373105176
+physobm @71505, zone = 0677, WORD = 10013060673105176
+physobm @23547, zone = 0030, WORD = 13400135573105176
+physobm @23547, zone = 0067, WORD = 13400135573105176
+physobm @23547, zone = 0030, WORD = 13400135573105176
+physobm @05224, zone = 0030, WORD = 10012014103005176
+physobm @23547, zone = 0030, WORD = 13400135573105176
+physobm @23535, zone = 0030, WORD = 10012014173105176
+physobm @12142, zone = 0546, WORD = 13410030773105176
+physobm @23576, zone = 0072, WORD = 13400167073105176
+physobm @23576, zone = 0073, WORD = 13400167073105176
+physobm @23576, zone = 0074, WORD = 13400167073105176
+physobm @23576, zone = 0075, WORD = 13400167073105176
+physobm @23576, zone = 0076, WORD = 13400167073105176
+physobm @23576, zone = 0077, WORD = 13400167073105176
+physobm @23652, zone = 0077, WORD = 10012014173105176
+ ДATA:20.11.96 BPEMЯ:19.53.00
+ CM1П:00.00.ЭBM-3  ДATA:20.11.96 BPEMЯ:19.53.00  000.00
+
+ 3,T001
+ОНЛ [2mU[m[D[D[D[D[D[D
+ 3,T001
+
+ 3,T001
+ЛФЯ 
+ HШИФ
+ДАЙА0
+ HET
+ДАЙ А0
+physobm @36122, zone = 0550, WORD = 13410004273105176
+physobm @36177, zone = 0550, WORD = 13410162173105176
+ ECTЬ
+physobm @33534, zone = 0550, WORD = 13400061473105176НОМВ
+
+  HET : A1 
+ HET
+
+Simulation stopped, "СчАС": 04440 (-> зп, зп)
+sim> at -f fs0 a1.b6
+%SIM-INFO: FS0: creating new file
+sim> at -f fs0 /tmp/a1.b6
+sim> g
+
+ 3,T001
+physobm @17753, zone = 0423, WORD = 10013330573105176ФС8
+
+physobm @50202, zone = 0540, WORD = 10410001673105176
+physobm @12142, zone = 0546, WORD = 13410030773105176
+physobm @12142, zone = 0546, WORD = 13410030773105176
+ ЗMЛ0 000000000000
+ ABBД   HПK HCT HC CИM  ШИФP  000000000000
+ 00000  0001 01 01 320  ЧУЖ CЛ
+ 00000  0001 01 01 120  З ШИФP
+
+ 3,T001
+
+Simulation stopped, "СчАС": 04440 (-> зп, зп)
+sim> at -t fs0 /tmp/a1.b6
+sim> g
+
+ 3,T001
+ФС8
+physobm @50202, zone = 0540, WORD = 10410001673105176
+physobm @51612, zone = 0545, WORD = 10410172673105176
+physobm @05224, zone = 0545, WORD = 10012014103005176
+physobm @51662, zone = 0100, WORD = 10220000073105176
+physobm @50102, zone = 0545, WORD = 10410172673105176
+physobm @50226, zone = 0546, WORD = 10410000273105176
+physobm @46745, zone = 0546, WORD = 10012014173105176
+physobm @46746, zone = 0545, WORD = 10410172673105176
+physobm @05224, zone = 0545, WORD = 10012014103005176
+physobm @12142, zone = 0546, WORD = 13410030773105176
+physobm @05224, zone = 0546, WORD = 10012014103005176
+physobm @12364, zone = 0100, WORD = 13400004373105176
+physobm @12142, zone = 0546, WORD = 13410030773105176
+physobm @36627, zone = 0545, WORD = 13410154173105176
+physobm @05224, zone = 0545, WORD = 10012014103005176
+physobm @36661, zone = 0550, WORD = 13410153473105176
+physobm @37453, zone = 0550, WORD = 13410153373105176
+physobm @17753, zone = 0417, WORD = 10013330573105176
+physobm @31000, zone = 0140, WORD = 13444001573105176
+physobm @36661, zone = 0550, WORD = 13410153473105176
+physobm @37453, zone = 0550, WORD = 13410153373105176
+physobm @60063, zone = 0546, WORD = 10220000073105176
+physobm @12106, zone = 0545, WORD = 13410034573105176
+physobm @12116, zone = 0546, WORD = 13410037073105176
+physobm @05224, zone = 0545, WORD = 10012014103005176
+physobm @12276, zone = 0670, WORD = 10300517602200000
+physobm @30333, zone = 0141, WORD = 10220000073105176
+physobm @36747, zone = 0550, WORD = 13410153473105176
+physobm @37163, zone = 0550, WORD = 13410153373105176
+physobm @12142, zone = 0546, WORD = 13410030773105176
+physobm @36122, zone = 0550, WORD = 13410004273105176
+physobm @36177, zone = 0550, WORD = 13410162173105176
+physobm @36211, zone = 0140, WORD = 13415004373105176
+physobm @17753, zone = 0401, WORD = 10013330573105176
+physobm @36122, zone = 0550, WORD = 13410004273105176
+physobm @36177, zone = 0550, WORD = 13410162173105176
+physobm @36211, zone = 0141, WORD = 13415004373105176
+physobm @36122, zone = 0550, WORD = 13410004273105176
+physobm @36177, zone = 0550, WORD = 13410162173105176
+ Л075-3 419900000012
+ KЗ(075) 419900000012 19.53 M=000
+
+ 3,T001
+physobm @33534, zone = 0550, WORD = 13400061473105176НОМВ
+
+  HET : A1 
+ HET
+
+Simulation stopped, "СчАС": 04440 (-> зп, зп)
+sim> !less output.txt
+sim> quit
+Goodbye
+Log file closed
