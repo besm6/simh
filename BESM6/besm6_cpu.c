@@ -195,9 +195,13 @@ DEVICE cpu_dev = {
     "CPU", &cpu_unit, cpu_reg, cpu_mod,
     1, 8, 17, 1, 8, 50,
     &cpu_examine, &cpu_deposit, &cpu_reset,
-    NULL, NULL, NULL, NULL,
+    &cpu_boot, NULL, NULL, NULL,
     DEV_DEBUG
 };
+
+int besm6_boot_vol = 2053;
+int besm6_boot_mach = 3;
+int besm6_boot_var = 3;
 
 /*
  * REG: A pseudo-device containing Latin synonyms of all CPU registers.
@@ -450,6 +454,98 @@ t_stat cpu_reset (DEVICE *dptr)
     besm6_trace_reset ();       /* full register dump on first trace */
     besm6_draw_panel(1);
 
+    sim_vm_cmd = besm6_cmd;
+
+    return SCPE_OK;
+}
+
+/*
+ * Locate the ВЫЗОВД triple table.  The loader copies three words with
+ * сч BASE+2(3) after уиа -2(3), so the first triple starts at BASE.
+ */
+static int vyzovd_triple_base (void)
+{
+    int addr, half;
+
+    for (addr = 02000; addr < 02100; ++addr) {
+        t_value w = memory[addr];
+        uint32 insn[2];
+
+        insn[0] = (uint32) ((w >> 24) & BITS(24));
+        insn[1] = (uint32) (w & BITS(24));
+        for (half = 0; half < 2; ++half) {
+            uint32 ins = insn[half];
+            int off;
+
+            if (((ins >> 20) & 017) != 3)               /* M = 3 */
+                continue;
+            if ((ins >> 19) & 1)                        /* format 1 */
+                continue;
+            if ((ins >> 18) & 1)                        /* S = 0 */
+                continue;
+            if (((ins >> 12) & 077) != 010)             /* сч / XTA */
+                continue;
+            off = ins & 07777;
+            if (off >= 02500 && off <= 02600)
+                return off - 2;
+        }
+    }
+    return -1;
+}
+
+/*
+ * BOOT: load ВЫЗОВД from logical zone 0526 of the requested pack,
+ * stamp one configuration triple, and start at 02000.
+ */
+t_stat cpu_boot (int32 unitno, DEVICE *dptr)
+{
+    UNIT *u;
+    t_stat r;
+    t_value m1, m2, m3, w1, w2, w3;
+    int base, i;
+
+    (void) unitno;
+    (void) dptr;
+
+    u = disk_find_volume (besm6_boot_vol);
+    if (u == NULL)
+        return sim_messagef (SCPE_NXUN,
+            "Boot volume %d is not attached\n", besm6_boot_vol);
+
+    r = disk_read_user_zone (u, 0526, &memory[02000], 1024);
+    if (r != SCPE_OK)
+        return r;
+
+    if ((((memory[02000] >> 24) & BITS(24)) != 00020101))
+        return sim_messagef (SCPE_FMT,
+            "%s: logical zone 0526 is not ВЫЗОВД\n", sim_uname (u));
+
+    base = vyzovd_triple_base ();
+    if (base < 0)
+        return sim_messagef (SCPE_FMT,
+            "ВЫЗОВД triple table was not found\n");
+
+    disk_boot_masks (&m1, &m2, &m3);
+    w1 = ((t_value) (besm6_boot_mach & 7) << 45) | m1 |
+         (t_value) (besm6_boot_vol & 07777);
+    w2 = m2;
+    w3 = m3;
+
+    memory[base] = SET_PARITY (w1, PARITY_NUMBER);
+    memory[base + 1] = SET_PARITY (w2, PARITY_NUMBER);
+    memory[base + 2] = SET_PARITY (w3, PARITY_NUMBER);
+    for (i = 3; i < 30; ++i)
+        memory[base + i] = SET_PARITY (0, PARITY_NUMBER);
+
+    /* ТР2: bits 34-31 = triple 1, bits 28-25 = GENS variant. */
+    pult[0][2] = (1LL << 30) | ((t_value) (besm6_boot_var & 017) << 24);
+    pult_packet_switch = 0;
+    PC = 02000;
+
+    if (! sim_quiet)
+        sim_printf ("Booting volume %d from %s, machine %d, variant %d\n",
+                    besm6_boot_vol, sim_uname (u),
+                    besm6_boot_mach, besm6_boot_var);
     return SCPE_OK;
 }
 

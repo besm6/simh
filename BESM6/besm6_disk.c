@@ -998,3 +998,116 @@ int disk_errors ()
 #endif
     return disk_fail;
 }
+
+/*
+ * Host helpers for BOOT: volume id, zone read, and triple masks.
+ * File zones are logical+4 on both 7.25 Mb and 29 Mb packs.
+ */
+#define DISK_LOGICAL_BIAS 4
+
+static int disk_read_sys_word1 (UNIT *u, int file_zone, t_value *word)
+{
+    t_value sys[8];
+
+    if (! (u->flags & UNIT_ATT) || u->fileref == NULL)
+        return -1;
+    if (fseek (u->fileref, ZONE_SIZE * file_zone * 8, SEEK_SET) != 0)
+        return -1;
+    if (sim_fread (sys, 8, 8, u->fileref) != 8)
+        return -1;
+    *word = sys[1] & BITS48;
+    return 0;
+}
+
+static int disk_unit_volume (UNIT *u)
+{
+    t_value word;
+
+    if (disk_read_sys_word1 (u, DISK_LOGICAL_BIAS, &word) != 0)
+        return -1;
+    return (int) ((word >> 12) & 07777);
+}
+
+UNIT *disk_find_volume (int vol)
+{
+    int dir, unit;
+
+    /* Same search order as ВЫЗОВД: direction 3 then 4, high units first. */
+    for (dir = 0; dir < 2; ++dir) {
+        for (unit = 31; unit >= 0; --unit) {
+            UNIT *u = &md_unit[dir * 32 + unit];
+            if (disk_unit_volume (u) == vol)
+                return u;
+        }
+    }
+    return NULL;
+}
+
+t_stat disk_read_user_zone (UNIT *u, int logical, t_value *buf, int nwords)
+{
+    int file_zone = logical + DISK_LOGICAL_BIAS;
+
+    if (! (u->flags & UNIT_ATT) || u->fileref == NULL)
+        return sim_messagef (SCPE_UNATT, "%s: not attached\n", sim_uname (u));
+    if (fseek (u->fileref, (ZONE_SIZE * file_zone + 8) * 8, SEEK_SET) != 0 ||
+        sim_fread (buf, 8, nwords, u->fileref) != (size_t) nwords)
+        return sim_messagef (SCPE_IOERR, "%s: cannot read logical zone %04o\n",
+                             sim_uname (u), logical);
+    return SCPE_OK;
+}
+
+void disk_boot_masks (t_value *word1, t_value *word2, t_value *word3)
+{
+    int i;
+    t_value w1 = 0, w2 = 0, w3 = 0;
+
+    for (i = 0; i < 64; ++i) {
+        UNIT *u = &md_unit[i];
+        int dir = i / 32;               /* 0 = direction 3, 1 = direction 4 */
+        int line = (i / 8) & 3;         /* line 0..3 of that direction */
+        int unit = i & 7;
+        t_value dbit, mbit;
+
+        if (! (u->flags & UNIT_ATT))
+            continue;
+        /* Д: unit 7 is the high bit of the 8-bit field. */
+        dbit = 1LL << unit;
+        if (dir == 0)
+            w2 |= dbit << (40 - 8 * line);      /* Д0..Д3 in word 2 */
+        else
+            w3 |= dbit << (40 - 8 * line);      /* Д4..Д7 in word 3 */
+        if (! IS_29MB (u))
+            continue;
+        /* М: unit 0 is the high bit of the 8-bit field. */
+        mbit = 1LL << (7 - unit);
+        switch (dir * 4 + line) {
+        case 0:                                 /* М0 bits 16-9 of word 2 */
+            w2 |= mbit << 8;
+            break;
+        case 1:                                 /* М1 bits 45-38 of word 1 */
+            w1 |= mbit << 37;
+            break;
+        case 2:                                 /* М2 bits 37-30 of word 1 */
+            w1 |= mbit << 29;
+            break;
+        case 3:                                 /* М3 bits 16-9 of word 3 */
+            w3 |= mbit << 8;
+            break;
+        case 4:                                 /* М4 bits 8-1 of word 2 */
+            w2 |= mbit;
+            break;
+        case 5:                                 /* М5 bits 29-22 of word 1 */
+            w1 |= mbit << 21;
+            break;
+        case 6:                                 /* М6 bits 21-14 of word 1 */
+            w1 |= mbit << 13;
+            break;
+        case 7:                                 /* М7 bits 8-1 of word 3 */
+            w3 |= mbit;
+            break;
+        }
+    }
+    *word1 = w1;
+    *word2 = w2;
+    *word3 = w3;
+}

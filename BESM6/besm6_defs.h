@@ -339,6 +339,14 @@ void disk_io (int ctlr, uint32 cmd);
 void disk_ctl (int ctlr, uint32 cmd);
 int disk_state (int ctlr);
 int disk_errors (void);
+UNIT *disk_find_volume (int vol);
+t_stat disk_read_user_zone (UNIT *u, int logical, t_value *buf, int nwords);
+void disk_boot_masks (t_value *word1, t_value *word2, t_value *word3);
+extern int besm6_boot_vol;
+extern int besm6_boot_mach;
+extern int besm6_boot_var;
+t_stat cpu_boot (int32 unitno, DEVICE *dptr);
+extern CTAB besm6_cmd[];
 
 /*
  * Magnetic tapes.

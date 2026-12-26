@@ -62,7 +62,7 @@ besm6 [-flags] [scriptfile [arguments...]]
 ```
 
 Run each script **from the directory that holds its data files**, because scripts refer to their
-data files by bare relative names (`drum1x.bin`, `boot_dispak.b6`, `input.txt`, …). The
+data files by bare relative names (`drum1x.bin`, `sbor2053.bin`, `input.txt`, …). The
 interactive demos live in `BESM6/demo/`; the regression tests live in `BESM6/tests/`:
 
 ```sh
@@ -716,7 +716,11 @@ mean:
    d -ml 3 v1m 2(1), stop
    run 1
    ```
-7. **Boot** — `load boot_dispak.b6` then `run 2000`.
+7. **Boot** — `boot` loads ВЫЗОВД from logical zone `0526` of the system pack, stamps one
+   configuration triple from the attached disks, and starts at `02000`. Optional switches:
+   `-V` volume (default `2053`), `-M` machine (default `3`), `-C` GENS variant (default `3`).
+   The unit name `cpu` is accepted but not required: `boot`, `boot -v 2053`, and `boot cpu`
+   are equivalent.
 
 > `dispak.ini` lives in `BESM6/demo/`; run it from there. The system disk images
 > (`sbor2053.bin`, `krab2063.bin`, `sbor2048.bin`, `svs2048.bin`, `alt2048.bin`) are **not**

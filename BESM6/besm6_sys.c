@@ -37,6 +37,8 @@
  *                word from it
  */
 #include "besm6_defs.h"
+#include <ctype.h>
+#include <string.h>
 
 const char *opname_short_bemsh [64] = {
     "зп",  "зпм", "рег", "счм", "сл",  "вч",  "вчоб","вчаб",
@@ -902,3 +904,100 @@ t_stat sim_load (FILE *fi, CONST char *cptr, CONST char *fnam, int dump_flag)
     mmu_sync ();
     return besm6_load (fi);
 }
+
+/*
+ * Parse a decimal BOOT option value.  Accepts "-V 2053" and "-V=2053".
+ */
+static t_stat boot_opt_value (CONST char **cptr, CONST char *eq,
+                              int minv, int maxv, int *out, const char *name)
+{
+    char gbuf[CBUFSIZE];
+    CONST char *vp;
+    t_stat r;
+    t_value v;
+
+    if (eq && *eq) {
+        vp = eq;
+    } else {
+        if (**cptr == 0)
+            return sim_messagef (SCPE_2FARG, "Missing value for %s\n", name);
+        *cptr = get_glyph (*cptr, gbuf, 0);
+        vp = gbuf;
+    }
+    v = get_uint (vp, 10, (t_value) maxv, &r);
+    if (r != SCPE_OK || (int) v < minv)
+        return sim_messagef (SCPE_ARG, "Invalid %s value: %s\n", name, vp);
+    *out = (int) v;
+    return SCPE_OK;
+}
+
+/*
+ * BESM-6 BOOT override: "boot" with optional -V/-M/-C, no unit required.
+ */
+static t_stat besm6_boot_cmd (int32 flag, CONST char *cptr)
+{
+    char gbuf[CBUFSIZE], runarg[CBUFSIZE];
+    int quiet = 0;
+    t_stat r;
+
+    (void) flag;
+    besm6_boot_vol = 2053;
+    besm6_boot_mach = 3;
+    besm6_boot_var = 3;
+
+    while (cptr && *cptr) {
+        char *eq;
+        int letter;
+
+        while (sim_isspace (*cptr))
+            ++cptr;
+        if (*cptr == 0)
+            break;
+        cptr = get_glyph (cptr, gbuf, 0);
+        if (gbuf[0] != '-') {
+            if (MATCH_CMD (gbuf, "CPU") == 0)
+                continue;
+            return sim_messagef (SCPE_ARG, "Unexpected BOOT argument: %s\n", gbuf);
+        }
+        letter = toupper ((unsigned char) gbuf[1]);
+        eq = strchr (gbuf, '=');
+        if (eq)
+            *eq++ = 0;
+        if (gbuf[2] != 0 && eq == NULL)
+            return sim_messagef (SCPE_ARG, "Invalid BOOT option: %s\n", gbuf);
+        if (letter == 'Q' && gbuf[2] == 0) {
+            quiet = 1;
+            continue;
+        }
+        if (letter == 'V') {
+            r = boot_opt_value (&cptr, eq, 1, 4095, &besm6_boot_vol, "volume");
+            if (r != SCPE_OK)
+                return r;
+            continue;
+        }
+        if (letter == 'M') {
+            r = boot_opt_value (&cptr, eq, 0, 7, &besm6_boot_mach, "machine");
+            if (r != SCPE_OK)
+                return r;
+            continue;
+        }
+        if (letter == 'C') {
+            r = boot_opt_value (&cptr, eq, 0, 15, &besm6_boot_var, "variant");
+            if (r != SCPE_OK)
+                return r;
+            continue;
+        }
+        return sim_messagef (SCPE_ARG, "Unknown BOOT option: %s\n", gbuf);
+    }
+
+    snprintf (runarg, sizeof (runarg), "%scpu", quiet ? "-q " : "");
+    return run_cmd (RU_BOOT, runarg);
+}
+
+CTAB besm6_cmd[] = {
+    { "BOOT", &besm6_boot_cmd, RU_BOOT,
+      "bo{ot} {-V volume} {-M machine} {-C variant}    boot DISPAK via ВЫЗОВД\n"
+      "                         volume default 2053, machine 3, variant 3\n",
+      NULL, &run_cmd_message },
+    { NULL, NULL, 0, NULL, NULL, NULL }
+};
