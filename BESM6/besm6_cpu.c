@@ -2130,6 +2130,12 @@ t_stat sim_instr (void)
         case STOP_INSN_CHECK:
             if (M[PSW] & PSW_CHECK_HALT)            /* ПоК */
                 goto ret;
+            /* The return address is past the bad instruction: DISPAK
+             * steps back half a word to find it. */
+            if (RUU & RUU_RIGHT_INSTR) {
+                ++PC;
+            }
+            RUU ^= RUU_RIGHT_INSTR;
             op_int_1 (sim_stop_messages[r]);
             // SPSW_NEXT_RK must be 0 for this interrupt; it is already
             GRP |= GRP_INSN_CHECK;
