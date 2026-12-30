@@ -933,8 +933,13 @@ static void es_event (UNIT *u)
             ret = MTSE_OK;
     } else if (op & ES_WTM) {
         ret = (u->flags & UNIT_RO) ? MTSE_WRP : sim_tape_wrtmk (u);
+    } else if (op & ES_ERASE) {
+        /* Стёртый промежуток (3.5 дюйма) остаётся в образе: лента уходит от
+         * начала, и флаг начала ленты гаснет. */
+        if (! MT_DENS (u->dynflags))
+            sim_tape_set_dens (u, MT_DENS_800, NULL, NULL);
+        ret = (u->flags & UNIT_RO) ? MTSE_WRP : sim_tape_wrgap (u, 35);
     }
-    /* ES_ERASE: стирание промежутка не оставляет следа в образе. */
     if (ret == MTSE_TMK) {
         c->es_err |= ES_ERR_TMK;
     } else if (ret != MTSE_OK && ret != MTSE_BOT) {
